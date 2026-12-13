@@ -4,6 +4,7 @@ import pandas as pd
 
 from src.preprocessing import load_audio, load_annotations, create_windows
 from src.features import extract_chroma
+from src.augmentation import augment_training
 
 AUDIO_FOLDER = Path("data/audio")
 ANNOTATION_FOLDER = Path("data/annotations")
@@ -73,6 +74,12 @@ def main():
 
     for name, group in splits.items():
         data = process_split(group)
+
+        # Augment only training data
+        if name == "train":
+            data.to_csv(OUTPUT_FOLDER / "train_original.csv", index=False)
+            data = augment_training(data)
+
         data.to_csv(OUTPUT_FOLDER / f"{name}.csv", index=False)
         print(name, len(data), "windows")
 

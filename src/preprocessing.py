@@ -22,20 +22,21 @@ def load_annotations(file_path, annotation_index=0):
     return sorted(annotations)
 
 
-def create_windows(audio, sr, annotations, window_size=0.5):
-    # Divide audio into labelled windows
+def create_windows(audio, sr, annotations):
+    # Divide audio into labelled beat windows
     windows = []
     labels = []
     times = []
-    size = int(window_size * sr)
+    tempo, beats = librosa.beat.beat_track(y=audio, sr=sr, units="samples", trim=False)
+    beats = sorted(set(int(beat) for beat in beats if 0 <= beat <= len(audio)))
 
-    for i in range(0, len(audio) - size + 1, size):
-        start_time = i / sr
-        end_time = (i + size) / sr
+    for left, right in zip(beats[:-1], beats[1:]):
+        start_time = left / sr
+        end_time = right / sr
 
         for start, end, chord in annotations:
             if start <= start_time + 1e-7 and end >= end_time - 1e-7:
-                windows.append(audio[i:i + size])
+                windows.append(audio[left:right])
                 labels.append(chord)
                 times.append((start_time, end_time))
                 break
