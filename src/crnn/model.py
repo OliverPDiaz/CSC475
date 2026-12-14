@@ -1,69 +1,44 @@
 import torch
 import torch.nn as nn
 
-
 class ChordCRNN(nn.Module):
-    """
-    Input:  chroma of one song, shape (T, 12) — no batch dimension.
-    Output: per-frame logits, shape (T, n_classes) — no softmax applied.
+    # chroma -> conv -> BI LSTM -> per frame chord logits.
+    # Input is (T, 12) for a single song (no batch dim), output is (T, num_classes),
 
-    Convolutions -> local harmonic templates.
-    BiLSTM       -> temporal context (past + future).
-    Linear head  -> chord logits per frame.
-    """
-
-    def __init__(
-        self,
-        n_chroma: int = 12,
-        n_classes: int = 25,
-        conv_channels: tuple[int, ...] = (32, 64),
-        lstm_hidden: int = 128,
-        lstm_layers: int = 2,
-        dropout: float = 0.3,
-    ):
+    def __init__(self, n_chroma=12, n_classes=25, conv_channels=(32, 64),
+                 lstm_hidden=128, lstm_layers=2, dropout=0.3):
         super().__init__()
 
-        # ---- Conv stack: (C, T) -> (C', T) ----
-        convs: list[nn.Module] = []
+        layers = []
         in_ch = n_chroma
         for out_ch in conv_channels:
-            convs += [
-                nn.Conv1d(in_ch, out_ch, kernel_size=3, padding=1),
-                nn.BatchNorm1d(out_ch),
-                nn.ReLU(inplace=True),
-                nn.Dropout(dropout * 0.5),
-            ]
+            layers.append(nn.Conv1d(in_ch, out_ch, 3, padding=1))
+            layers.append(nn.BatchNorm1d(out_ch))
+            layers.append(nn.ReLU(inplace=True))
+            layers.append(nn.Dropout(dropout * 0.5))
             in_ch = out_ch
-        self.conv = nn.Sequential(*convs)
+        self.conv = nn.Sequential(*layers)
 
-        # ---- Recurrent stack: (T, C) -> (T, 2H) ----
         self.lstm = nn.LSTM(
-            input_size=in_ch,
-            hidden_size=lstm_hidden,
-            num_layers=lstm_layers,
-            batch_first=True,
-            bidirectional=True,
+            in_ch, lstm_hidden, lstm_layers,
+            batch_first=True, bidirectional=True,
             dropout=dropout if lstm_layers > 1 else 0.0,
         )
 
-        # ---- Classification head: (T, 2H) -> (T, n_classes) ----
         self.head = nn.Sequential(
-            nn.Linear(lstm_hidden * 2, lstm_hidden),
+            nn.Linear(2 * lstm_hidden, lstm_hidden),
             nn.ReLU(inplace=True),
             nn.Dropout(dropout),
             nn.Linear(lstm_hidden, n_classes),
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # x: (T, 12) single song, no batch dim.
-        if x.dim() == 3:            # tolerate a stray (1, T, 12)
+    def forward(self, x):
+        # collapse a stray batch dim (1, T, 12) -> (T, 12)
+        if x.dim() == 3:
             x = x.squeeze(0)
 
-        # Conv1d wants (C, T); add the singleton batch dim the layers expect.
-        x = x.transpose(0, 1).unsqueeze(0)      # (1, 12, T)
-        x = self.conv(x)                        # (1, C, T)
-        x = x.squeeze(0).transpose(0, 1)        # (T, C)
-
-        x, _ = self.lstm(x)                     # (T, 2H)
-        logits = self.head(x)                   # (T, n_classes)
-        return logits
+        # conv1d needs (C, T) and always wants a batch dim, so fake one
+        x = x.t().unsqueeze(0) # (1, 12, T)
+        x = self.conv(x).squeeze(0).t()  # (T, C)
+        x, _ = self.lstm(x) # (T, 2H)
+        return self.head(x) # (T, n_classes)
