@@ -1,0 +1,67 @@
+import torch
+from torch import nn
+from tqdm import tqdm
+from model import ChordCRNN
+from dataset import ChordDataset
+from log_task import Task
+
+SAMPLE_RATE = 22050
+BATCH_SIZE = 8
+EPOCHS = 30
+LEARNING_RATE = 1e-3
+DEVICE = "cuda"
+BEST_PATH = "src/crnn/best_model.pt"
+
+with Task("loading training dataset"):
+    training = ChordDataset("data/processed/train.csv", "data/audio", "data/chroma")
+with Task("loading validation dataset"):
+    validation = ChordDataset("data/processed/validation.csv", "data/audio", "data/chroma")
+
+model = ChordCRNN(
+    n_chroma=12,
+    n_classes=25,
+).to(DEVICE)
+optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, weight_decay=1e-4)
+loss_fn = nn.CrossEntropyLoss()
+
+best_val_loss = float("inf")
+model.train()
+for e in range(EPOCHS):
+    total_loss = 0
+    with tqdm(total=len(training), desc=f"EPOCH {e + 1}") as progress:
+        model.train()
+        for i, (chroma, one_hot) in enumerate(training):
+            x = torch.from_numpy(chroma).float().to(DEVICE)
+            y = torch.from_numpy(one_hot).float().to(DEVICE)
+
+            logits = model(x)
+            loss = loss_fn(logits, y)
+
+            optimizer.zero_grad()
+            loss.backward()
+            # torch.nn.utils.clip_grad_norm_(model.parameters(), CLIP)
+            optimizer.step()
+
+            total_loss += loss.item()
+            progress.set_postfix({
+                "ave_loss": total_loss / (i + 1)
+            })
+            progress.update(1)
+
+        total_val_loss = 0
+        model.eval()
+        for i, (chroma, one_hot) in enumerate(validation):
+                x = torch.from_numpy(chroma).float().to(DEVICE)
+                y = torch.from_numpy(one_hot).float().to(DEVICE)
+                logits = model(x)
+                loss = loss_fn(logits, y)
+                total_val_loss += loss.item()
+        progress.set_postfix({
+            "ave_loss": total_loss / len(training),
+            "val_loss": total_val_loss / len(validation)
+        })
+
+        if(total_val_loss / len(validation) < best_val_loss):
+             best_val_loss = total_val_loss / len(validation)
+             torch.save(model.state_dict(), BEST_PATH)
+             progress.set_description(f"EPOCH {e + 1} (best)")

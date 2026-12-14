@@ -2,3 +2,5 @@ numpy
 librosa
 jams
 pandas
+torch
+tqdm
