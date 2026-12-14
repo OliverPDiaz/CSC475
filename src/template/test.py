@@ -61,6 +61,9 @@ def from_dataset(path: str, song_id: str):
     annotations = []
     for row in rows:
         id, start, end, chord = row[:4]
+        quality = chord.split(":")[1]
+        if(quality == "hdim7"): chord = f"{chord.split(':')[0]}:min"
+        if(quality == "7"): chord = f"{chord.split(':')[0]}:maj"
         if(id == song_id):
             annotations.append((float(start), float(end), chord))
 
@@ -77,6 +80,6 @@ chords = matcher.chord_match(y, s_rate)
 print(chords)
 print(accuracy(target, chords))
 
-y, s_rate = librosa.load("dont_stop_believin.mp3")
-chords = matcher.chord_match(y, s_rate)
-print(chords)
+# y, s_rate = librosa.load("dont_stop_believin.mp3")
+# chords = matcher.chord_match(y, s_rate)
+# print(chords)

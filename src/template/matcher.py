@@ -10,7 +10,7 @@ def chord_templates(spacings: tuple[int]):
 
 TEMPLATES = np.concatenate((
     chord_templates((0, 4, 7)),
-    chord_templates((0, 3, 7))
+    chord_templates((0, 3, 7)),
 ))
 TEMPLATES_NORM = TEMPLATES / np.linalg.norm(TEMPLATES, axis=1, keepdims=True)
 TEMPLATE_LABELS = []
@@ -61,7 +61,7 @@ def chord_match(y: np.ndarray, sample_rate: int | float, hop=512):
         if seg.shape[1] == 0:
             continue
         norms = np.linalg.norm(seg, axis=0, keepdims=True) + 1e-8
-        sims = np.sum(TEMPLATES_NORM @ (seg / norms), axis=1)
+        sims = np.mean(TEMPLATES_NORM @ (seg / norms), axis=1)
         annotations.append((
             float(start_sample / sample_rate),
             float(end_sample / sample_rate),
