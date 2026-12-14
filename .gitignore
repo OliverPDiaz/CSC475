@@ -1,6 +1,6 @@
 .venv
 __pycache__
 
-
+data/*/*.jams
 data/*/*.wav
 data/*/*.npy
