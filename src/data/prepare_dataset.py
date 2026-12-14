@@ -2,9 +2,9 @@ from pathlib import Path
 import random
 import pandas as pd
 
-from src.preprocessing import load_audio, load_annotations, create_windows
-from src.features import extract_chroma
-from src.augmentation import augment_training
+from src.data.preprocessing import load_audio, load_annotations, create_windows
+from src.data.features import extract_chroma
+from src.data.augmentation import augment_training
 
 AUDIO_FOLDER = Path("data/audio")
 ANNOTATION_FOLDER = Path("data/annotations")
@@ -19,7 +19,7 @@ def find_pairs():
 
     for audio_file in sorted(audio_files):
         song_id = audio_file.stem
-        if song_id.endswith("_mic"):
+        if song_id.endswith(("_mic", "_mix")):
             song_id = song_id[:-4]
 
         if song_id in annotations:
