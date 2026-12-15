@@ -4,7 +4,7 @@ import librosa
 import soundfile as sf
 from pathlib import Path
 import warnings
-# Ignore librosa deprecation warnings
+# ignore librosa deprecation warnings
 warnings.filterwarnings("ignore", category=FutureWarning, module="librosa")
 
 NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -12,11 +12,11 @@ CHROMA = [f"chroma_{i}" for i in range(12)]
 
 
 def transpose_chord(chord, shift):
-    # No-chord and unknown labels stay the same
+    # no chord and unknown 
     if chord in ("N", "X") or shift == 0:
         return chord
 
-    # Find the root note and leave the chord quality unchanged
+    # find root note 
     root, quality = chord.split(":", 1)
     pitch = NOTES.index(root[0])
 
@@ -26,14 +26,14 @@ def transpose_chord(chord, shift):
         elif accidental == "b":
             pitch -= 1
         else:
-            raise ValueError("Unknown chord root: " + root)
+            raise ValueError("unknown chord: " + root)
 
     new_root = NOTES[(pitch + shift) % 12]
     return new_root + ":" + quality
 
 
 def augment_training(train):
-    # Create 12 transpositions including the original
+    # make 12 transpositions including the original
     copies = []
 
     for shift in range(12):

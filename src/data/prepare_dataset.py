@@ -12,14 +12,16 @@ OUTPUT_FOLDER = Path("data/processed")
 
 
 def find_pairs():
-    # Match audio files with JAMS files
+    # match audio files with JAMS files
     audio_files = list(AUDIO_FOLDER.rglob("*.wav")) + list(AUDIO_FOLDER.rglob("*.mp3"))
+    # make key filename and value folder path
     annotations = {file.stem: file for file in ANNOTATION_FOLDER.rglob("*.jams")}
     pairs = []
 
     for audio_file in sorted(audio_files):
         song_id = audio_file.stem
         if song_id.endswith(("_mic", "_mix")):
+            # no suffix
             song_id = song_id[:-4]
 
         if song_id in annotations:
@@ -29,9 +31,8 @@ def find_pairs():
 
 
 def split_songs(pairs):
-    # Split recordings, not individual windows
     pairs = pairs.copy()
-    random.Random(42).shuffle(pairs)
+    random.Random(4).shuffle(pairs)
     n = len(pairs)
     train_end = int(n * 0.70)
     val_end = train_end + int(n * 0.15)
@@ -44,16 +45,17 @@ def split_songs(pairs):
 
 
 def process_split(pairs):
-    # Create one CSV row per audio window
+    # make one row per audio window
     rows = []
 
     for song_id, audio_file, annotation_file in pairs:
-        print("Processing:", song_id)
+        print("processing:", song_id)
         audio, sr = load_audio(audio_file)
         annotations = load_annotations(annotation_file)
         windows, labels, times = create_windows(audio, sr, annotations)
 
         for window, label, (start, end) in zip(windows, labels, times):
+            # fft (not currently used)
             chroma = extract_chroma(window, sr)
             row = {"song_id": song_id, "start": start, "end": end, "chord": label}
 
@@ -67,7 +69,6 @@ def process_split(pairs):
 
 
 def main():
-    # Save training, validation and test datasets
     pairs = find_pairs()
     splits = split_songs(pairs)
     OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
@@ -75,7 +76,7 @@ def main():
     for name, group in splits.items():
         data = process_split(group)
 
-        # Augment only training data
+        # augment only training
         if name == "train":
             data.to_csv(OUTPUT_FOLDER / "train_original.csv", index=False)
             data = augment_training(data)
