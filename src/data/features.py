@@ -2,7 +2,7 @@ import numpy as np
 
 
 def extract_chroma(window, sr):
-    #  hann window
+    
     windowed = window * np.hanning(len(window))
 
     
