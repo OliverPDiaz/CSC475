@@ -7,6 +7,7 @@ from dataset import ChordDataset
 
 SAMPLE_RATE = 22050
 BATCH_SIZE = 8
+START_EPOCH = 0
 EPOCHS = 30
 LEARNING_RATE = 1e-3
 DEVICE = "cuda"
@@ -23,9 +24,15 @@ model = ChordCRNN(
 optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, weight_decay=1e-4)
 loss_fn = nn.CrossEntropyLoss()
 
+# -- UNCOMMENT TO RESUME CHECKPOINT --
+# checkpoint = torch.load(BEST_PATH, weights_only=True)
+# model.load_state_dict(checkpoint["model_state_dict"])
+# optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+# START_EPOCH = checkpoint["epoch"] + 1
+
 best_val_loss = float("inf")
 model.train()
-for e in range(EPOCHS):
+for e in range(START_EPOCH, EPOCHS):
     total_loss = 0
     with tqdm(total=len(training), desc=f"EPOCH {e + 1}") as progress:
         model.train()
@@ -58,14 +65,18 @@ for e in range(EPOCHS):
             total_val_loss += loss.item()
             
             answer = (logits == logits.max())
-            total_val_acc += (answer == y).all(dim=1).float().mean().item() * 100
+            total_val_acc += torch.sum(logits.argmax(dim=1) == y.argmax(dim=1)).item() / y.shape[0]
         progress.set_postfix({
             "ave_loss": total_loss / len(training),
-            "val_acc": total_val_acc / len(validation),
+            "val_acc": total_val_acc / len(validation) * 100,
             "val_loss": total_val_loss / len(validation)
         })
 
         if(total_val_loss / len(validation) < best_val_loss):
             best_val_loss = total_val_loss / len(validation)
-            torch.save(model.state_dict(), BEST_PATH)
+            torch.save({
+                "epoch": e,
+                "model_state_dict": model.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+            }, BEST_PATH)
             progress.set_description(f"EPOCH {e + 1} (best)")
