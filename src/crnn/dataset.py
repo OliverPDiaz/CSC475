@@ -3,6 +3,7 @@ import numpy as np
 import librosa
 import csv
 from pathlib import Path
+from tqdm import tqdm
 
 LABELS = ["N"]
 for chord in ["maj", "min"]:
@@ -53,7 +54,7 @@ class ChordDataset(Dataset):
         self.song_ids.sort()
 
         self.annotations: dict[str, list[str]] = {}
-        for song_id in self.song_ids:
+        for song_id in tqdm(self.song_ids, desc=Path(labels_path).name):
             self.chord_times[song_id].sort(key=lambda x: x[0])
 
             chroma_path = self.chroma_dir / f"{song_id}.npy"

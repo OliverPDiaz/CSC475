@@ -3,7 +3,6 @@ from torch import nn
 from tqdm import tqdm
 from model import ChordCRNN
 from dataset import ChordDataset
-from log_task import Task
 
 SAMPLE_RATE = 22050
 BATCH_SIZE = 8
@@ -12,10 +11,8 @@ LEARNING_RATE = 1e-3
 DEVICE = "cuda"
 BEST_PATH = "src/crnn/best_model.pt"
 
-with Task("loading training dataset"):
-    training = ChordDataset("data/processed/train_audio_augmented.csv", "data/audio", "data/chroma")
-with Task("loading validation dataset"):
-    validation = ChordDataset("data/processed/validation.csv", "data/audio", "data/chroma")
+training = ChordDataset("data/processed/train_audio_augmented.csv", "data/audio", "data/chroma")
+validation = ChordDataset("data/processed/validation.csv", "data/audio", "data/chroma")
 
 model = ChordCRNN(
     n_chroma=12,
