@@ -2,10 +2,10 @@ import numpy as np
 
 
 def extract_chroma(window, sr):
-    # Apply a Hann window
+    # Apply hann win
     windowed = window * np.hanning(len(window))
 
-    # Calculate the frequency spectrum
+    
     spectrum = np.abs(np.fft.rfft(windowed))
     frequencies = np.fft.rfftfreq(len(window), 1 / sr)
 
@@ -14,7 +14,7 @@ def extract_chroma(window, sr):
     for i in range(1, len(frequencies)):
         freq = frequencies[i]
 
-        # Ignore very low and very high frequencies
+       
         if freq < 65 or freq > 2000:
             continue
 
