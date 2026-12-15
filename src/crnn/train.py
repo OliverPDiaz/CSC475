@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+import numpy as np
 from tqdm import tqdm
 from model import ChordCRNN
 from dataset import ChordDataset
@@ -11,6 +12,7 @@ LEARNING_RATE = 1e-3
 DEVICE = "cuda"
 BEST_PATH = "src/crnn/best_model.pt"
 
+# training = ChordDataset("data/processed/train_original.csv", "data/audio", "data/chroma")
 training = ChordDataset("data/processed/train_audio_augmented.csv", "data/audio", "data/chroma")
 validation = ChordDataset("data/processed/validation.csv", "data/audio", "data/chroma")
 
@@ -46,19 +48,24 @@ for e in range(EPOCHS):
             progress.update(1)
 
         total_val_loss = 0
+        total_val_acc = 0
         model.eval()
         for i, (chroma, one_hot) in enumerate(validation):
-                x = torch.from_numpy(chroma).float().to(DEVICE)
-                y = torch.from_numpy(one_hot).float().to(DEVICE)
-                logits = model(x)
-                loss = loss_fn(logits, y)
-                total_val_loss += loss.item()
+            x = torch.from_numpy(chroma).float().to(DEVICE)
+            y = torch.from_numpy(one_hot).float().to(DEVICE)
+            logits: torch.Tensor = model(x)
+            loss = loss_fn(logits, y)
+            total_val_loss += loss.item()
+            
+            answer = (logits == logits.max())
+            total_val_acc += (answer == y).all(dim=1).float().mean().item() * 100
         progress.set_postfix({
             "ave_loss": total_loss / len(training),
+            "val_acc": total_val_acc / len(validation),
             "val_loss": total_val_loss / len(validation)
         })
 
         if(total_val_loss / len(validation) < best_val_loss):
-             best_val_loss = total_val_loss / len(validation)
-             torch.save(model.state_dict(), BEST_PATH)
-             progress.set_description(f"EPOCH {e + 1} (best)")
+            best_val_loss = total_val_loss / len(validation)
+            torch.save(model.state_dict(), BEST_PATH)
+            progress.set_description(f"EPOCH {e + 1} (best)")
