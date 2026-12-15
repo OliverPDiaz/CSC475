@@ -56,10 +56,13 @@ class ChordDataset(Dataset):
         for song_id in self.song_ids:
             self.chord_times[song_id].sort(key=lambda x: x[0])
 
-            audio_path = self.audio_dir / f"{song_id}_mix.wav"
             chroma_path = self.chroma_dir / f"{song_id}.npy"
             if(not chroma_path.exists()):
-                y, _ = librosa.load(audio_path, sr=self.sr)
+                try:
+                    y, _ = librosa.load(self.audio_dir / f"{song_id}_mix.wav", sr=self.sr)
+                except:
+                    y, _ = librosa.load(self.audio_dir / f"{song_id}.wav", sr=self.sr)
+
                 chroma = get_chroma(y, self.sr, self.hop_length)
                 np.save(chroma_path, chroma)
             else:

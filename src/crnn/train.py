@@ -13,7 +13,7 @@ DEVICE = "cuda"
 BEST_PATH = "src/crnn/best_model.pt"
 
 with Task("loading training dataset"):
-    training = ChordDataset("data/processed/train.csv", "data/audio", "data/chroma")
+    training = ChordDataset("data/processed/train_audio_augmented.csv", "data/audio", "data/chroma")
 with Task("loading validation dataset"):
     validation = ChordDataset("data/processed/validation.csv", "data/audio", "data/chroma")
 

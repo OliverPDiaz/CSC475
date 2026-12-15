@@ -18,19 +18,6 @@ for chord in ["maj", "min"]:
     for i in range(12):
         TEMPLATE_LABELS.append(f"{librosa.midi_to_note(i, octave=False, unicode=False)}:{chord}")
 TEMPLATE_LABELS = np.array(TEMPLATE_LABELS)
-    
-
-def match_slice(y: np.ndarray, sample_rate: int | float, hop=512):
-    y_harm, _ = librosa.effects.hpss(y)
-    chroma = librosa.feature.chroma_cqt(y=y_harm, sr=sample_rate, hop_length=hop)
-    rms = librosa.feature.rms(y=y_harm, hop_length=hop)[0]
-    chroma = chroma * (rms > 0.1 * rms.max())
-
-    chroma_norm = chroma / (np.linalg.norm(chroma, axis=0, keepdims=True) + 1e-8)
-    template_norms = TEMPLATES / np.linalg.norm(TEMPLATES, axis=1, keepdims=True)
-    similarity: np.ndarray = np.sum(chroma_norm.T @ template_norms.T, axis=0)
-
-    return similarity.argmax()
 
 def chord_match(y: np.ndarray, sample_rate: int | float, hop=512):
     y_harm, _ = librosa.effects.hpss(y)

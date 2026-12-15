@@ -22,7 +22,7 @@ class ChordCRNN(nn.Module):
         self.lstm = nn.LSTM(
             in_ch, lstm_hidden, lstm_layers,
             batch_first=True, bidirectional=True,
-            dropout=dropout if lstm_layers > 1 else 0.0,
+            dropout=dropout,
         )
 
         self.head = nn.Sequential(
